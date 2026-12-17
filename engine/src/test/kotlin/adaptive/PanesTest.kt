@@ -92,7 +92,7 @@ class PanesTest {
     @Test
     fun `validate reports overlap and overflow`() {
         val m = WindowMetrics(800, 900)
-        val overlapping = listOf(Pane(PaneRole.List, 0, 400), Pane(PaneRole.Detail, 300, 500))
+        val overlapping = listOf(Pane(PaneRole.List, 0, 400), Pane(PaneRole.Detail, 300, 600))
         val problems = validate(m, overlapping)
         assertTrue(problems.any { it.contains("overlap") })
         assertTrue(problems.any { it.contains("outside") })

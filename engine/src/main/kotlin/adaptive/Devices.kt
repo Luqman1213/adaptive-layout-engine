@@ -37,7 +37,8 @@ object Devices {
     val tabletLandscape = WindowMetrics(1194, 834, input = InputMode.Touch)
     val tabletWithKeyboard = WindowMetrics(1194, 834, input = InputMode.Keyboard)
 
-    val tabletSplitHalf = WindowMetrics(597, 834, inMultiWindow = true)
+    // Half of a 1366dp tablet in landscape: a medium width in its own right.
+    val tabletSplitHalf = WindowMetrics(683, 1024, inMultiWindow = true)
     val tabletSlideOver = WindowMetrics(375, 834, inMultiWindow = true)
     val freeformShort = WindowMetrics(1000, 320, inMultiWindow = true)
 

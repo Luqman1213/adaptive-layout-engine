@@ -59,10 +59,11 @@ fun layoutPanes(metrics: WindowMetrics, strategy: LayoutStrategy = chooseLayout(
             require(list >= PaneLimits.MIN_PANE_DP) {
                 "a ${metrics.widthDp}dp window cannot hold two panes"
             }
-            val detailStart = list + gap.sizeAfter(list)
-            listOf(
-                Pane(PaneRole.List, 0, list),
-                Pane(PaneRole.Detail, detailStart, metrics.widthDp - detailStart),
+            place(
+                listOf(PaneRole.List, PaneRole.Detail),
+                intArrayOf(list, usable - list),
+                intArrayOf(PaneLimits.MIN_PANE_DP, PaneLimits.MIN_READING_DP),
+                gap,
             )
         }
 
@@ -76,22 +77,62 @@ fun layoutPanes(metrics: WindowMetrics, strategy: LayoutStrategy = chooseLayout(
             require(detail >= PaneLimits.MIN_READING_DP) {
                 "a ${metrics.widthDp}dp window cannot hold three panes"
             }
-            val detailStart = list + gap.sizeAfter(list)
-            val supportingStart = detailStart + detail + gap.sizeAfter(detailStart + detail)
-            listOf(
-                Pane(PaneRole.List, 0, list),
-                Pane(PaneRole.Detail, detailStart, detail),
-                Pane(PaneRole.Supporting, supportingStart, supporting),
+            place(
+                listOf(PaneRole.List, PaneRole.Detail, PaneRole.Supporting),
+                intArrayOf(list, detail, supporting),
+                intArrayOf(
+                    PaneLimits.MIN_PANE_DP,
+                    PaneLimits.MIN_READING_DP,
+                    PaneLimits.MIN_PANE_DP,
+                ),
+                gap,
             )
         }
     }
 }
 
-private class HingeGap(val position: Int?, val size: Int) {
-    /** The hinge only costs space at the boundary it actually falls on. */
-    fun sizeAfter(boundary: Int): Int =
-        if (position != null && boundary in (position - 48)..(position + 48)) size else 0
+/**
+ * Places panes left to right, moving the seam between two of them onto the hinge.
+ *
+ * Weights decide how much space each pane gets; the hinge decides where the boundary falls. The
+ * seam nearest the hinge is pulled onto it, and the hinge gap is then spent at that seam rather
+ * than painted over. Only a seam whose neighbours both stay above their minimum width is moved —
+ * when none can be, the hinge is unavoidable, the space is given to the last pane so the window
+ * is still filled exactly, and [validate] reports the pane that ends up under it. A layout that
+ * silently loses a column of text under a physical hinge is worse than one that says so.
+ */
+private fun place(roles: List<PaneRole>, sizes: IntArray, minimums: IntArray, gap: HingeGap): List<Pane> {
+    val hinge = gap.position
+    var snapped = false
+    if (hinge != null && sizes.size > 1) {
+        val seams = IntArray(sizes.size - 1)
+        var running = 0
+        for (i in 0 until sizes.size - 1) {
+            running += sizes[i]
+            seams[i] = running
+        }
+        val nearest = seams.indices.minByOrNull { kotlin.math.abs(seams[it] - hinge) }!!
+        val shift = hinge - seams[nearest]
+        if (sizes[nearest] + shift >= minimums[nearest] &&
+            sizes[nearest + 1] - shift >= minimums[nearest + 1]
+        ) {
+            sizes[nearest] += shift
+            sizes[nearest + 1] -= shift
+            snapped = true
+        }
+    }
+    if (!snapped) sizes[sizes.size - 1] += gap.size
+    val panes = mutableListOf<Pane>()
+    var cursor = 0
+    for (i in sizes.indices) {
+        panes += Pane(roles[i], cursor, sizes[i])
+        cursor += sizes[i]
+        if (snapped && cursor == hinge) cursor += gap.size
+    }
+    return panes
 }
+
+private class HingeGap(val position: Int?, val size: Int)
 
 private fun verticalHingeGap(metrics: WindowMetrics): HingeGap {
     val fold = metrics.fold

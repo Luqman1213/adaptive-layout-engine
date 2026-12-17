@@ -58,8 +58,9 @@ enum class NavigationType { BottomBar, NavigationRail, PermanentDrawer }
  *     the crease is the point of the posture.
  *  2. Large text wins over extra panes. Two columns of eight words each is worse than one
  *     readable column, and accessibility settings are not a corner case.
- *  3. A short window drops to one pane even when it is wide. A 1000x320 freeform window is
- *     wide enough for two panes and far too short to use them.
+ *  3. A short window drops to one pane however wide it is. A 1000x320 freeform window and a
+ *     891x411 phone in landscape are both wide enough for two panes and far too short to use
+ *     them: two panes of four visible lines each is not a layout.
  *  4. Otherwise width decides, with the third pane only when the detail pane stays usable.
  */
 fun chooseLayout(metrics: WindowMetrics): LayoutStrategy {
@@ -69,9 +70,7 @@ fun chooseLayout(metrics: WindowMetrics): LayoutStrategy {
         else -> Unit
     }
     if (metrics.largeTextMode) return LayoutStrategy.SinglePane
-    if (metrics.heightClass == SizeClass.Compact && metrics.orientation == Orientation.Landscape &&
-        metrics.widthDp < SizeClass.EXPANDED_WIDTH_DP
-    ) {
+    if (metrics.heightClass == SizeClass.Compact && metrics.orientation == Orientation.Landscape) {
         return LayoutStrategy.SinglePane
     }
     return when (metrics.widthClass) {
