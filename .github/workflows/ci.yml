@@ -1,0 +1,28 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10"
+      - name: Engine tests
+        run: gradle :engine:test --no-daemon
+      - name: Decision table
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          gradle --quiet --no-daemon :engine:run | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Compile the Compose Multiplatform demo
+        run: gradle :demo:compileKotlin --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: engine/build/reports/tests/test
